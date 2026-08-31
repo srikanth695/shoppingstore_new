@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useCurrency } from '../hooks/useCurrency'
 import '../styles/orders.css'
 
 interface Order {
@@ -16,6 +17,7 @@ interface Order {
 
 export default function Orders() {
   const [orders, setOrders] = useState<Order[]>([])
+  const { formatPrice } = useCurrency()
 
   useEffect(() => {
     fetchOrders()
@@ -27,7 +29,7 @@ export default function Orders() {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       })
       const data = await response.json()
-      setOrders(data)
+      setOrders(Array.isArray(data) ? data : [])
     } catch (error) {
       console.error('Failed to fetch orders:', error)
     }
@@ -45,19 +47,19 @@ export default function Orders() {
               <div className="order-header">
                 <h3>Order #{order._id}</h3>
                 <span className="status">{order.status}</span>
-              </div>
-              <p>Total: ${order.total.toFixed(2)}</p>
+              </div >
+              <p>Total: {formatPrice(order.total)}</p>
               <p>Date: {new Date(order.createdAt).toLocaleDateString()}</p>
               <div className="order-items">
                 <h4>Items:</h4>
                 {order.items.map((item, idx) => (
-                  <p key={idx}>{item.name} x{item.quantity} - ${(item.price * item.quantity).toFixed(2)}</p>
+                  <p key={idx}>{item.name} x{item.quantity} - {formatPrice(item.price * item.quantity)}</p>
                 ))}
-              </div>
-            </div>
+              </div >
+            </div >
           ))}
-        </div>
+        </div >
       )}
-    </div>
+    </div >
   )
 }

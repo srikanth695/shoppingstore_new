@@ -1,0 +1,20 @@
+.currency-selector {
+  margin-left: 1.5rem;
+}
+
+.currency-select {
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--white);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.currency-select:focus {
+  border-color: var(--accent);
+}

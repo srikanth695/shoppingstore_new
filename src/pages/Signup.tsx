@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
+import { toast } from 'react-toastify'
 import '../styles/auth.css'
 
 export default function Signup() {
@@ -18,6 +19,7 @@ export default function Signup() {
       navigate('/')
     } catch (err: any) {
       setError(err.message || 'Signup failed')
+      toast.error(err.message || 'Signup failed')
     }
   }
 
@@ -46,6 +48,7 @@ export default function Signup() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
             required
           />
           <button type="submit">Sign Up</button>

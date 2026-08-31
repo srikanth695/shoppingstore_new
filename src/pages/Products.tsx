@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useCartStore } from '../store/cartStore'
+import { useCurrency } from '../hooks/useCurrency'
+import AdBanner from '../components/AdBanner'
+import { toast } from 'react-toastify'
 import '../styles/products.css'
 
 interface Product {
@@ -13,6 +16,7 @@ interface Product {
 export default function Products() {
   const [products, setProducts] = useState<Product[]>([])
   const addItem = useCartStore(state => state.addItem)
+  const { formatPrice } = useCurrency()
 
   useEffect(() => {
     fetchProducts()
@@ -22,7 +26,7 @@ export default function Products() {
     try {
       const response = await fetch('/api/products')
       const data = await response.json()
-      setProducts(data)
+      setProducts(Array.isArray(data) ? data : [])
     } catch (error) {
       console.error('Failed to fetch products:', error)
     }
@@ -36,20 +40,23 @@ export default function Products() {
       quantity: 1,
       image: product.image
     })
-    alert('Added to cart!')
+    toast.success('Added to cart!')
   }
 
   return (
     <div className="products-container">
-      <h1>Products</h1>
+      <AdBanner />
+      <h1 className="products-title">Products</h1>
       <div className="products-grid">
         {products.map(product => (
           <div key={product._id} className="product-card">
             <img src={product.image} alt={product.name} />
-            <h3>{product.name}</h3>
-            <p>{product.description}</p>
-            <p className="price">${product.price.toFixed(2)}</p>
-            <button onClick={() => handleAddToCart(product)}>Add to Cart</button>
+            <div className="product-card-content">
+              <h3>{product.name}</h3>
+              <p>{product.description}</p>
+              <p className="price">{formatPrice(product.price)}</p>
+              <button onClick={() => handleAddToCart(product)}>Add to Cart</button>
+            </div>
           </div>
         ))}
       </div>

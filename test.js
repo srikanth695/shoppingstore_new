@@ -38,6 +38,7 @@ const requiredFiles = [
   'server/routes/products.js',
   'server/routes/orders.js',
   'server/middleware/auth.js',
+  'server/lib/orderItems.js',
   
   // Config files
   'vite.config.ts',

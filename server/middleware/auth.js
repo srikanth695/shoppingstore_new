@@ -1,14 +1,29 @@
 import jwt from 'jsonwebtoken'
 
-export const verifyToken = (req: any, res: any, next: any) => {
-  const token = req.headers.authorization?.split(' ')[1]
-  
+function getJwtSecret() {
+  const secret = process.env.JWT_SECRET
+  if (!secret) {
+    throw new Error('JWT_SECRET is required')
+  }
+  return secret
+}
+
+export const verifyToken = (req, res, next) => {
+  let token = req.cookies?.token
+
+  if (!token && req.headers.authorization) {
+    const parts = req.headers.authorization.split(' ')
+    if (parts.length === 2 && parts[0] === 'Bearer') {
+      token = parts[1]
+    }
+  }
+
   if (!token) {
     return res.status(401).json({ error: 'No token provided' })
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret')
+    const decoded = jwt.verify(token, getJwtSecret())
     req.user = decoded
     next()
   } catch (error) {
@@ -16,6 +31,15 @@ export const verifyToken = (req: any, res: any, next: any) => {
   }
 }
 
-export const generateToken = (userId: string) => {
-  return jwt.sign({ userId }, process.env.JWT_SECRET || 'secret', { expiresIn: '24h' })
+export const generateToken = (user) => {
+  return jwt.sign({ userId: user._id, role: user.role }, getJwtSecret(), { expiresIn: '24h' })
+}
+
+export const isAdmin = (req, res, next) => {
+  console.log('isAdmin check - req.user:', req.user)
+  if (req.user && req.user.role === 'admin') {
+    next()
+  } else {
+    res.status(403).json({ error: 'Access denied. Admins only.' })
+  }
 }

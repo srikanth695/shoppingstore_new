@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
+import { toast } from 'react-toastify'
 import '../styles/auth.css'
 
 export default function Login() {
@@ -17,6 +18,7 @@ export default function Login() {
       navigate('/')
     } catch (err: any) {
       setError(err.message || 'Login failed')
+      toast.error(err.message || 'Login failed')
     }
   }
 

@@ -1,5 +1,6 @@
 import { useCartStore } from '../store/cartStore'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import '../styles/cart.css'
 
 export default function Cart() {
@@ -8,7 +9,7 @@ export default function Cart() {
 
   const handleCheckout = async () => {
     if (items.length === 0) {
-      alert('Cart is empty')
+      toast.info('Your cart is empty')
       return
     }
 
@@ -16,53 +17,80 @@ export default function Cart() {
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ items })
+        credentials: 'include',
+        body: JSON.stringify({
+          items: items.map(({ productId, quantity }) => ({ productId, quantity }))
+        })
       })
-      const data = await response.json()
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.orderId) {
+        throw new Error(data.error || 'Checkout failed')
+      }
       clearCart()
       navigate(`/order-confirmation/${data.orderId}`)
+      toast.success('Order placed successfully!')
     } catch (error) {
-      alert('Checkout failed')
+      toast.error(error instanceof Error ? error.message : 'Checkout failed')
     }
   }
 
   return (
     <div className="cart-container">
-      <h1>Shopping Cart</h1>
+      <h1 className="cart-title">Shopping Cart</h1>
       {items.length === 0 ? (
-        <p>Your cart is empty</p>
+        <div className="empty-cart-state">
+          <p>Your cart is empty</p>
+          <button onClick={() => navigate('/')} className="checkout-btn" style={{ width: 'auto', padding: '0.75rem 2rem' }}>
+            Go Shopping
+          </button>
+        </div>
       ) : (
-        <>
+        <div className="cart-layout">
           <div className="cart-items">
             {items.map(item => (
               <div key={item.productId} className="cart-item">
                 <img src={item.image} alt={item.name} />
                 <div className="item-details">
-                  <h3>{item.name}</h3>
-                  <p>${item.price.toFixed(2)}</p>
+                  <h3 className="item-name">{item.name}</h3>
+              <p className="item-price">{formatPrice(item.price)}</p>
                   <div className="quantity-controls">
-                    <button onClick={() => updateQuantity(item.productId, item.quantity - 1)}>−</button>
+                    <button className="qty-btn" onClick={() => updateQuantity(item.productId, item.quantity - 1)}>−</button>
                     <input
                       type="number"
+                      className="qty-input"
+                      min={1}
                       value={item.quantity}
-                      onChange={(e) => updateQuantity(item.productId, parseInt(e.target.value))}
+                      onChange={(e) => {
+                        const quantity = parseInt(e.target.value, 10)
+                        if (Number.isNaN(quantity)) return
+                        updateQuantity(item.productId, quantity)
+                      }}
                     />
-                    <button onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
+                    <button className="qty-btn" onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
                   </div>
-                  <p className="subtotal">Subtotal: ${(item.price * item.quantity).toFixed(2)}</p>
                   <button onClick={() => removeItem(item.productId)} className="remove-btn">Remove</button>
+                </div>
+                <div className="item-subtotal">
+                   <p className="subtotal">${(item.price * item.quantity).toFixed(2)}</p>
                 </div>
               </div>
             ))}
           </div>
           <div className="cart-summary">
-            <h2>Total: ${getTotal().toFixed(2)}</h2>
+            <h2 className="summary-title">Order Summary</h2>
+            <div className="summary-row">
+              <span className="summary-label">Items ({items.length})</span>
+              <span className="summary-value">${items.reduce((acc, item) => acc + (item.price * item.quantity), 0).toFixed(2)}</span>
+            </div>
+            <div className="summary-total">
+              <span className="summary-label">Total</span>
+              <span className="summary-value">${getTotal().toFixed(2)}</span>
+            </div>
             <button onClick={handleCheckout} className="checkout-btn">Checkout</button>
           </div>
-        </>
+        </div>
       )}
     </div>
   )
